@@ -1,6 +1,7 @@
 const app = document.querySelector("#app");
 const storageKey = "research-copilot-current-project";
 const onboardingStorageKey = "research-copilot-onboarding-dismissed";
+const feedbackStorageKey = "research-copilot-testing-feedback";
 
 const sampleTopics = [
   {
@@ -165,6 +166,7 @@ const routes = {
   "#/new": renderNewProject,
   "#/concepts": renderConcepts,
   "#/strategy": renderStrategy,
+  "#/testing": renderUserTesting,
 };
 
 function shell(content) {
@@ -182,6 +184,7 @@ function shell(content) {
           ${navLink("#/new", "New Project", current)}
           ${navLink("#/concepts", "Concepts", current)}
           ${navLink("#/strategy", "Strategy", current)}
+          ${navLink("#/testing", "User Testing", current)}
         </nav>
       </header>
       <main class="page">${content}</main>
@@ -661,6 +664,237 @@ function renderStrategy() {
     localStorage.removeItem(storageKey);
     window.location.hash = "#/new";
   });
+}
+
+function renderUserTesting() {
+  const feedback = getTestingFeedback();
+  const latestProject = getProject();
+
+  shell(`
+    <section class="page-header">
+      <div>
+        <p class="eyebrow">Week 4 user testing preparation</p>
+        <h2>Run a 5-minute tester session</h2>
+        <p>Use this page while observing researchers. It keeps the task script and feedback capture in one place.</p>
+      </div>
+      <div class="page-actions">
+        <button class="button secondary" id="download-feedback" type="button">Download feedback</button>
+        <button class="button secondary" id="copy-feedback" type="button">Copy feedback</button>
+      </div>
+    </section>
+
+    <section class="testing-layout">
+      <div class="testing-main">
+        <section class="testing-panel" aria-label="Testing script">
+          <div class="testing-panel-heading">
+            <p class="eyebrow">Moderator script</p>
+            <h3>Session flow</h3>
+          </div>
+          <ol class="testing-steps">
+            <li><span>1</span><p>Ask the tester to open the public link and create a project from a real or example topic.</p></li>
+            <li><span>2</span><p>Watch whether they understand the extracted concepts and can edit at least one synonym.</p></li>
+            <li><span>3</span><p>Ask them to review the quality score, checklist, and recommendations out loud.</p></li>
+            <li><span>4</span><p>Ask them to export or copy the final strategy for PubMed, Scopus, or PsycINFO.</p></li>
+            <li><span>5</span><p>Record what was confusing, what felt useful, and whether they would use this in real work.</p></li>
+          </ol>
+          <div class="testing-note">
+            <strong>AI request limit:</strong>
+            Ask each tester to create no more than 3 new projects. After that, they should continue by editing concepts, regenerating the strategy, reviewing the quality score, and testing exports.
+          </div>
+        </section>
+
+        <section class="testing-panel" aria-label="Tester tasks">
+          <div class="testing-panel-heading">
+            <p class="eyebrow">Tester tasks</p>
+            <h3>What to ask each researcher to do</h3>
+          </div>
+          <div class="task-grid">
+            ${renderTestingTask("Create", "Start from a research question and choose a target database.")}
+            ${renderTestingTask("Refine", "Edit concepts by adding, removing, or changing synonyms.")}
+            ${renderTestingTask("Assess", "Use the quality score and checklist to decide what needs review.")}
+            ${renderTestingTask("Improve", "Apply at least one recommendation or explain why they would reject it.")}
+            ${renderTestingTask("Export", "Copy or download a final strategy for one database.")}
+            ${renderTestingTask("Compare", "Estimate whether this saved time versus building the query manually.")}
+          </div>
+        </section>
+
+        <section class="testing-panel" aria-label="Feedback form">
+          <div class="testing-panel-heading">
+            <p class="eyebrow">Feedback capture</p>
+            <h3>Save tester feedback</h3>
+          </div>
+          <form class="feedback-form" id="feedback-form">
+            <div class="field-grid">
+              <div class="field">
+                <label for="tester-role">Tester role</label>
+                <select id="tester-role" name="role">
+                  ${renderOptions(["Researcher", "Librarian", "Student", "Clinician", "Other"], "Researcher")}
+                </select>
+              </div>
+              <div class="field">
+                <label for="tester-database">Database tested</label>
+                <select id="tester-database" name="database">
+                  ${renderOptions(["PubMed", "Scopus", "PsycINFO", "CINAHL", "Multiple"], latestProject?.database || "PubMed")}
+                </select>
+              </div>
+              <div class="field">
+                <label for="completion-time">Completion time</label>
+                <select id="completion-time" name="completionTime">
+                  ${renderOptions(["Under 5 minutes", "5-8 minutes", "More than 8 minutes", "Did not finish"], "Under 5 minutes")}
+                </select>
+              </div>
+              <div class="field">
+                <label for="workflow-clarity">Workflow clarity</label>
+                <select id="workflow-clarity" name="workflowClarity">
+                  ${renderOptions(["5 - Very clear", "4 - Clear", "3 - Mixed", "2 - Confusing", "1 - Very confusing"], "5 - Very clear")}
+                </select>
+              </div>
+              <div class="field">
+                <label for="strategy-confidence">Strategy confidence</label>
+                <select id="strategy-confidence" name="strategyConfidence">
+                  ${renderOptions(["5 - Very confident", "4 - Confident", "3 - Unsure", "2 - Low confidence", "1 - No confidence"], "4 - Confident")}
+                </select>
+              </div>
+              <div class="field">
+                <label for="quality-usefulness">Quality score usefulness</label>
+                <select id="quality-usefulness" name="qualityUsefulness">
+                  ${renderOptions(["5 - Very useful", "4 - Useful", "3 - Somewhat useful", "2 - Not useful", "1 - Misleading"], "4 - Useful")}
+                </select>
+              </div>
+            </div>
+
+            <div class="field full">
+              <label for="tester-topic">Topic used</label>
+              <input id="tester-topic" name="topic" type="text" value="${escapeAttr(latestProject?.topic || "")}" placeholder="Research topic tested" />
+            </div>
+            <div class="field full">
+              <label for="tester-observations">Observations</label>
+              <textarea id="tester-observations" name="observations" placeholder="What did the tester do easily? Where did they pause or ask questions?"></textarea>
+            </div>
+            <div class="field full">
+              <label for="tester-missing">Missing features or concerns</label>
+              <textarea id="tester-missing" name="missing" placeholder="Accuracy concerns, confusing labels, missing databases, export needs, or trust issues"></textarea>
+            </div>
+            <div class="field full">
+              <label for="tester-verdict">Would they use it?</label>
+              <textarea id="tester-verdict" name="verdict" placeholder="Capture their final reaction in plain words"></textarea>
+            </div>
+
+            <div id="feedback-message" class="form-message" aria-live="polite"></div>
+            <div class="form-actions">
+              <button class="button" type="submit">Save feedback</button>
+              <button class="button secondary" id="clear-feedback" type="button">Clear saved feedback</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <aside class="preview-panel">
+        <h3>Testing status</h3>
+        <ul class="status-list">
+          <li><span>Saved responses</span><span class="status-value">${feedback.length}</span></li>
+          <li><span>Target testers</span><span class="status-value">5-10</span></li>
+          <li><span>AI request cap</span><span class="status-value">3 per tester</span></li>
+          <li><span>Target time</span><span class="status-value">Under 5 min</span></li>
+          <li><span>Public link</span><span class="status-value">Ready</span></li>
+        </ul>
+        <div class="strategy-notes">
+          <h3>Success signals</h3>
+          <ul>
+            <li>Tester completes the full workflow without help.</li>
+            <li>Tester understands why concepts and synonyms matter.</li>
+            <li>Quality score feels useful, not mysterious.</li>
+            <li>Exported query is good enough for expert review.</li>
+          </ul>
+        </div>
+        ${renderFeedbackList(feedback)}
+      </aside>
+    </section>
+  `);
+
+  document.querySelector("#feedback-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const entry = {
+      id: `feedback-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      role: form.get("role"),
+      database: form.get("database"),
+      completionTime: form.get("completionTime"),
+      workflowClarity: form.get("workflowClarity"),
+      strategyConfidence: form.get("strategyConfidence"),
+      qualityUsefulness: form.get("qualityUsefulness"),
+      topic: form.get("topic").trim(),
+      observations: form.get("observations").trim(),
+      missing: form.get("missing").trim(),
+      verdict: form.get("verdict").trim(),
+    };
+
+    saveTestingFeedback([...feedback, entry]);
+    renderFeedbackMessage("Feedback saved.", "success");
+    setTimeout(renderUserTesting, 350);
+  });
+
+  document.querySelector("#download-feedback").addEventListener("click", () => {
+    downloadTextFile("research-copilot-user-testing-feedback.json", formatTestingFeedbackJson(getTestingFeedback()));
+  });
+
+  document.querySelector("#copy-feedback").addEventListener("click", async () => {
+    const copyButton = document.querySelector("#copy-feedback");
+
+    try {
+      await navigator.clipboard.writeText(formatTestingFeedbackMarkdown(getTestingFeedback()));
+      copyButton.textContent = "Copied";
+    } catch {
+      copyButton.textContent = "Copy unavailable";
+    }
+  });
+
+  document.querySelector("#clear-feedback").addEventListener("click", () => {
+    localStorage.removeItem(feedbackStorageKey);
+    renderUserTesting();
+  });
+}
+
+function renderTestingTask(title, body) {
+  return `
+    <article class="task-card">
+      <strong>${escapeHtml(title)}</strong>
+      <p>${escapeHtml(body)}</p>
+    </article>
+  `;
+}
+
+function renderFeedbackList(feedback) {
+  if (!feedback.length) {
+    return `
+      <div class="strategy-notes">
+        <h3>No responses yet</h3>
+        <p>Saved feedback will appear here during testing.</p>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="feedback-list">
+      <h3>Recent feedback</h3>
+      <ol>
+        ${feedback
+          .slice(-5)
+          .reverse()
+          .map(
+            (item) => `
+              <li>
+                <strong>${escapeHtml(item.role)} · ${escapeHtml(item.database)}</strong>
+                <span>${escapeHtml(item.completionTime)}</span>
+                <p>${escapeHtml(item.verdict || item.observations || "No notes added.")}</p>
+              </li>
+            `,
+          )
+          .join("")}
+      </ol>
+    </div>
+  `;
 }
 
 function renderEmptyProject(title, message) {
@@ -1638,6 +1872,18 @@ function saveProject(project) {
   localStorage.setItem(storageKey, JSON.stringify(project));
 }
 
+function getTestingFeedback() {
+  try {
+    return JSON.parse(localStorage.getItem(feedbackStorageKey)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveTestingFeedback(feedback) {
+  localStorage.setItem(feedbackStorageKey, JSON.stringify(feedback));
+}
+
 function renderOptions(options, selected) {
   return options
     .map((option) => `<option ${option === selected ? "selected" : ""}>${escapeHtml(option)}</option>`)
@@ -1646,6 +1892,12 @@ function renderOptions(options, selected) {
 
 function renderFormMessage(message, tone) {
   const target = document.querySelector("#form-message");
+  target.className = `form-message ${tone}`;
+  target.textContent = message;
+}
+
+function renderFeedbackMessage(message, tone) {
+  const target = document.querySelector("#feedback-message");
   target.className = `form-message ${tone}`;
   target.textContent = message;
 }
@@ -1798,6 +2050,62 @@ function formatDatabaseExport(project, exportResult) {
     exportResult.warnings.length ? exportResult.warnings.map((warning) => `- ${warning}`).join("\n") : "None",
     "",
   ].join("\n");
+}
+
+function formatTestingFeedbackJson(feedback) {
+  return JSON.stringify(
+    {
+      exportedAt: new Date().toISOString(),
+      product: "Research Copilot",
+      requestGuidance: "Limit each tester to 3 new AI-generated projects.",
+      responseCount: feedback.length,
+      feedback,
+    },
+    null,
+    2,
+  );
+}
+
+function formatTestingFeedbackMarkdown(feedback) {
+  if (!feedback.length) {
+    return "No Research Copilot user testing feedback saved yet.";
+  }
+
+  return [
+    "# Research Copilot User Testing Feedback",
+    "",
+    `Exported: ${new Date().toISOString()}`,
+    "Request guidance: Limit each tester to 3 new AI-generated projects.",
+    "",
+    ...feedback.flatMap((item, index) => [
+      `## Response ${index + 1}`,
+      `- Role: ${item.role}`,
+      `- Database: ${item.database}`,
+      `- Completion time: ${item.completionTime}`,
+      `- Workflow clarity: ${item.workflowClarity}`,
+      `- Strategy confidence: ${item.strategyConfidence}`,
+      `- Quality score usefulness: ${item.qualityUsefulness}`,
+      `- Topic: ${item.topic || "Not captured"}`,
+      "",
+      `Observations: ${item.observations || "Not captured"}`,
+      "",
+      `Missing features or concerns: ${item.missing || "Not captured"}`,
+      "",
+      `Would they use it: ${item.verdict || "Not captured"}`,
+      "",
+    ]),
+  ].join("\n");
+}
+
+function downloadTextFile(filename, content) {
+  const blob = new Blob([content], {
+    type: "text/plain;charset=utf-8",
+  });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(link.href);
 }
 
 function renderStrategyNotes(strategy) {

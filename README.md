@@ -274,9 +274,20 @@ Downloads and export controls are now ready for collaboration:
 - Export controls wrap cleanly on narrow screens.
 - Automated tests verify the reproducible report contents.
 
+## Week 4 Day 5 Scope
+
+User testing preparation is now built into the app:
+
+- A new `User Testing` tab provides a moderator script for 5-minute researcher sessions.
+- Tester tasks cover creating, refining, assessing, improving, and exporting a strategy.
+- The script asks each tester to create no more than 3 new AI-generated projects to control API usage.
+- A feedback form captures role, database, completion time, clarity, confidence, quality-score usefulness, observations, missing features, and final verdict.
+- Saved feedback stays in the browser and can be copied or downloaded as JSON.
+- `user-testing-plan.md` provides a standalone testing plan for interviews or shared notes.
+
 ## Next Step
 
-Week 4 Day 5 should prepare structured usability testing and researcher feedback collection.
+Week 4 Day 6 should add lightweight analytics for generated projects, quality scores, edits, recommendations, and export usage.
 
 ## Public Test Deployment
 

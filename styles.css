@@ -1184,6 +1184,150 @@ select:focus {
   line-height: 1.5;
 }
 
+.testing-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  align-items: start;
+}
+
+.testing-main {
+  display: grid;
+  gap: 18px;
+}
+
+.testing-panel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  padding: clamp(18px, 3vw, 28px);
+}
+
+.testing-panel-heading {
+  margin-bottom: 16px;
+}
+
+.testing-steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.testing-steps li {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+
+.testing-steps li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.testing-steps span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-weight: 850;
+}
+
+.testing-steps p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.testing-note {
+  margin-top: 18px;
+  border-left: 4px solid var(--gold);
+  border-radius: 8px;
+  background: #fff8e7;
+  padding: 14px 16px;
+  color: #4d3b13;
+  line-height: 1.5;
+}
+
+.testing-note strong {
+  color: var(--ink);
+}
+
+.task-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.task-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  padding: 14px;
+}
+
+.task-card strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.task-card p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.feedback-form {
+  display: grid;
+  gap: 18px;
+}
+
+.feedback-list {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.feedback-list ol {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feedback-list li {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  padding: 12px;
+}
+
+.feedback-list strong,
+.feedback-list span {
+  display: block;
+}
+
+.feedback-list span {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.feedback-list p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
 .empty-state {
   display: grid;
   align-content: center;
@@ -1223,6 +1367,7 @@ select:focus {
 
   .hero,
   .strategy-layout,
+  .testing-layout,
   .quality-summary,
   .concept-quality-snapshot,
   .field-grid {
@@ -1242,6 +1387,10 @@ select:focus {
   }
 
   .concept-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .task-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -1296,6 +1445,10 @@ select:focus {
   }
 
   .concept-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .task-grid {
     grid-template-columns: 1fr;
   }
 
