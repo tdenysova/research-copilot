@@ -187,7 +187,6 @@ function shell(content) {
           ${navLink("#/concepts", "Concepts", current)}
           ${navLink("#/strategy", "Strategy", current)}
           ${navLink("#/testing", "User Testing", current)}
-          ${navLink("#/analytics", "Analytics", current)}
         </nav>
       </header>
       <main class="page">${content}</main>

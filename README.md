@@ -296,6 +296,7 @@ Lightweight MVP analytics are now available in the app:
 - Recommendation actions track opened, applied, and rejected suggestions.
 - Export usage tracks copy and download actions for reports, PubMed, Scopus, and PsycINFO.
 - Analytics can be downloaded as JSON for review after each testing round.
+- The analytics page is intentionally hidden from the main navigation and can be opened directly at `#/analytics`.
 
 ## Next Step
 
