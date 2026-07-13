@@ -2,7 +2,6 @@ const app = document.querySelector("#app");
 const storageKey = "research-copilot-current-project";
 const onboardingStorageKey = "research-copilot-onboarding-dismissed";
 const feedbackStorageKey = "research-copilot-testing-feedback";
-const analyticsStorageKey = "research-copilot-analytics-events";
 
 const sampleTopics = [
   {
@@ -168,7 +167,6 @@ const routes = {
   "#/concepts": renderConcepts,
   "#/strategy": renderStrategy,
   "#/testing": renderUserTesting,
-  "#/analytics": renderAnalytics,
   "#/feedback-review": renderFeedbackReview,
 };
 
@@ -368,7 +366,6 @@ function renderNewProject() {
       });
 
       saveProject(nextProject);
-      trackProjectCreated(nextProject);
       renderFormMessage("Project created. Opening extracted concepts.", "success");
       setTimeout(() => {
         window.location.hash = "#/concepts";
@@ -381,7 +378,6 @@ function renderNewProject() {
       });
 
       saveProject(fallbackProject);
-      trackProjectCreated(fallbackProject);
       renderProjectCreationError(error, event.currentTarget);
     } finally {
       setProjectFormBusy(event.currentTarget, false);
@@ -573,7 +569,6 @@ function renderStrategy() {
 
   document.querySelector("#copy-query").addEventListener("click", async () => {
     const copyButton = document.querySelector("#copy-query");
-    trackExportEvent(project, "Current strategy", "copy");
 
     try {
       await navigator.clipboard.writeText(project.strategy.query);
@@ -584,7 +579,6 @@ function renderStrategy() {
   });
 
   document.querySelector("#download-query").addEventListener("click", () => {
-    trackExportEvent(project, "Full report", "download");
     const blob = new Blob([formatProjectExport(project)], {
       type: "text/plain;charset=utf-8",
     });
@@ -598,7 +592,6 @@ function renderStrategy() {
   document.querySelector("#copy-pubmed").addEventListener("click", async () => {
     const copyButton = document.querySelector("#copy-pubmed");
     const pubMedExport = buildPubMedExport(project.concepts);
-    trackExportEvent(project, "PubMed", "copy");
 
     try {
       await navigator.clipboard.writeText(pubMedExport.query);
@@ -610,7 +603,6 @@ function renderStrategy() {
 
   document.querySelector("#download-pubmed").addEventListener("click", () => {
     const pubMedExport = buildPubMedExport(project.concepts);
-    trackExportEvent(project, "PubMed", "download");
     const blob = new Blob([formatPubMedExport(project, pubMedExport)], {
       type: "text/plain;charset=utf-8",
     });
@@ -624,7 +616,6 @@ function renderStrategy() {
   document.querySelector("#copy-scopus").addEventListener("click", async () => {
     const copyButton = document.querySelector("#copy-scopus");
     const scopusExport = buildScopusExport(project.concepts);
-    trackExportEvent(project, "Scopus", "copy");
 
     try {
       await navigator.clipboard.writeText(scopusExport.query);
@@ -636,7 +627,6 @@ function renderStrategy() {
 
   document.querySelector("#download-scopus").addEventListener("click", () => {
     const scopusExport = buildScopusExport(project.concepts);
-    trackExportEvent(project, "Scopus", "download");
     const blob = new Blob([formatDatabaseExport(project, scopusExport)], {
       type: "text/plain;charset=utf-8",
     });
@@ -650,7 +640,6 @@ function renderStrategy() {
   document.querySelector("#copy-psycinfo").addEventListener("click", async () => {
     const copyButton = document.querySelector("#copy-psycinfo");
     const psycINFOExport = buildPsycINFOExport(project.concepts);
-    trackExportEvent(project, "PsycINFO", "copy");
 
     try {
       await navigator.clipboard.writeText(psycINFOExport.query);
@@ -662,7 +651,6 @@ function renderStrategy() {
 
   document.querySelector("#download-psycinfo").addEventListener("click", () => {
     const psycINFOExport = buildPsycINFOExport(project.concepts);
-    trackExportEvent(project, "PsycINFO", "download");
     const blob = new Blob([formatDatabaseExport(project, psycINFOExport)], {
       type: "text/plain;charset=utf-8",
     });
@@ -678,7 +666,6 @@ function renderStrategy() {
     window.location.hash = "#/new";
   });
 
-  bindRecommendationAnalytics(project);
 }
 
 function renderUserTesting() {
@@ -841,14 +828,6 @@ function renderUserTesting() {
       setFeedbackFormBusy(event.currentTarget, true);
       const savedEntry = await submitTestingFeedback(entry);
       saveTestingFeedback([...getTestingFeedback(), savedEntry]);
-      trackAnalyticsEvent("feedback_saved", {
-        role: savedEntry.role,
-        database: savedEntry.database,
-        completionTime: savedEntry.completionTime,
-        workflowClarity: savedEntry.workflowClarity,
-        strategyConfidence: savedEntry.strategyConfidence,
-        qualityUsefulness: savedEntry.qualityUsefulness,
-      });
       event.currentTarget.reset();
       renderFeedbackMessage("Feedback submitted. Thank you for testing Research Copilot.", "success");
     } catch {
@@ -918,134 +897,6 @@ async function loadFeedbackForReview() {
       ${renderFeedbackList(getTestingFeedback())}
     `;
   }
-}
-
-function renderAnalytics() {
-  const events = getAnalyticsEvents();
-  const summary = buildAnalyticsSummary(events);
-
-  shell(`
-    <section class="page-header">
-      <div>
-        <p class="eyebrow">Week 4 analytics</p>
-        <h2>Testing analytics dashboard</h2>
-        <p>Track lightweight MVP signals on this browser: project volume, quality scores, edits, recommendation decisions, and export usage.</p>
-      </div>
-      <div class="page-actions">
-        <button class="button secondary" id="download-analytics" type="button">Download analytics</button>
-        <button class="button secondary" id="clear-analytics" type="button">Clear analytics</button>
-      </div>
-    </section>
-
-    <section class="analytics-grid" aria-label="Analytics summary">
-      ${renderMetricCard("Generated projects", summary.projectCount)}
-      ${renderMetricCard("Average quality score", summary.averageQualityScore === null ? "n/a" : `${summary.averageQualityScore}/100`)}
-      ${renderMetricCard("Concept edits", summary.editCount)}
-      ${renderMetricCard("Exports used", summary.exportCount)}
-      ${renderMetricCard("Suggestions applied", summary.acceptedRecommendations)}
-      ${renderMetricCard("Suggestions rejected", summary.rejectedRecommendations)}
-    </section>
-
-    <section class="analytics-layout">
-      <div class="analytics-main">
-        ${renderAnalyticsPanel("Projects by database", summary.projectsByDatabase)}
-        ${renderAnalyticsPanel("Most common edits", summary.commonEdits)}
-        ${renderAnalyticsPanel("Export usage", summary.exportUsage)}
-        ${renderAnalyticsPanel("Recommendation decisions", summary.recommendationDecisions)}
-      </div>
-
-      <aside class="preview-panel">
-        <h3>Analytics status</h3>
-        <ul class="status-list">
-          <li><span>Total events</span><span class="status-value">${events.length}</span></li>
-          <li><span>Tracked locally</span><span class="status-value">This browser</span></li>
-          <li><span>AI request cap</span><span class="status-value">3 per tester</span></li>
-          <li><span>Feedback responses</span><span class="status-value">${getTestingFeedback().length}</span></li>
-        </ul>
-        <div class="strategy-notes">
-          <h3>What this means</h3>
-          <ul>
-            <li>These numbers are for lightweight MVP testing, not production analytics.</li>
-            <li>Clearing browser data also clears local analytics.</li>
-            <li>Download analytics after each testing round if you want a permanent copy.</li>
-          </ul>
-        </div>
-        ${renderRecentEvents(events)}
-      </aside>
-    </section>
-  `);
-
-  document.querySelector("#download-analytics").addEventListener("click", () => {
-    downloadTextFile("research-copilot-analytics.json", formatAnalyticsExport(getAnalyticsEvents()));
-  });
-
-  document.querySelector("#clear-analytics").addEventListener("click", () => {
-    localStorage.removeItem(analyticsStorageKey);
-    renderAnalytics();
-  });
-}
-
-function renderMetricCard(label, value) {
-  return `
-    <article class="metric-card">
-      <span>${escapeHtml(label)}</span>
-      <strong>${escapeHtml(value)}</strong>
-    </article>
-  `;
-}
-
-function renderAnalyticsPanel(title, items) {
-  return `
-    <section class="analytics-panel">
-      <h3>${escapeHtml(title)}</h3>
-      ${
-        items.length
-          ? `<ul>${items
-              .map(
-                (item) => `
-                  <li>
-                    <span>${escapeHtml(item.label)}</span>
-                    <strong>${escapeHtml(item.value)}</strong>
-                  </li>
-                `,
-              )
-              .join("")}</ul>`
-          : '<p class="empty-note">No data yet.</p>'
-      }
-    </section>
-  `;
-}
-
-function renderRecentEvents(events) {
-  const recent = events.slice(-6).reverse();
-
-  if (!recent.length) {
-    return `
-      <div class="strategy-notes">
-        <h3>No events yet</h3>
-        <p>Analytics will appear after testers create projects, edit terms, use recommendations, or export strategies.</p>
-      </div>
-    `;
-  }
-
-  return `
-    <div class="feedback-list">
-      <h3>Recent activity</h3>
-      <ol>
-        ${recent
-          .map(
-            (event) => `
-              <li>
-                <strong>${escapeHtml(formatEventType(event.type))}</strong>
-                <span>${escapeHtml(formatTime(event.createdAt))}</span>
-                <p>${escapeHtml(formatEventDetail(event))}</p>
-              </li>
-            `,
-          )
-          .join("")}
-      </ol>
-    </div>
-  `;
 }
 
 function renderTestingTask(title, body) {
@@ -1151,13 +1002,6 @@ function addConceptTerm(conceptKey, term) {
 
   concept.terms = unique([...concept.terms, normalizedTerm]);
   concept.isFallback = false;
-  trackAnalyticsEvent("concept_edit", {
-    projectId: project.id,
-    action: "added",
-    conceptKey,
-    conceptTitle: concept.title,
-    term: normalizedTerm,
-  });
   markProjectNeedsRegeneration(project, `Added "${term}" to ${concept.title}`);
   renderConcepts();
 }
@@ -1177,13 +1021,6 @@ function removeConceptTerm(conceptKey, term) {
 
   concept.terms = concept.terms.filter((item) => item !== term);
   concept.isFallback = false;
-  trackAnalyticsEvent("concept_edit", {
-    projectId: project.id,
-    action: "removed",
-    conceptKey,
-    conceptTitle: concept.title,
-    term,
-  });
   markProjectNeedsRegeneration(project, `Removed "${term}" from ${concept.title}`);
   renderConcepts();
 }
@@ -1219,13 +1056,6 @@ function regenerateProjectStrategy() {
     ...buildBooleanStrategy(project.concepts, project.database),
     version: "Regenerated Draft",
   };
-  trackAnalyticsEvent("strategy_regenerated", {
-    projectId: project.id,
-    database: project.database,
-    qualityScore: project.strategy.quality.score,
-    termCount: project.strategy.metrics.termCount,
-    groupCount: project.strategy.metrics.groupCount,
-  });
   addHistoryEntry(project, {
     type: "Regenerated strategy",
     label: "Rebuilt query from edited concepts",
@@ -1469,30 +1299,9 @@ function renderRecommendations(project) {
                   <h4>${escapeHtml(recommendation.title)}</h4>
                   <p>${escapeHtml(recommendation.detail)}</p>
                 </div>
-                <div class="recommendation-actions">
-                  <a
-                    class="button secondary compact recommendation-link"
-                    data-recommendation-key="${escapeAttr(recommendation.key)}"
-                    data-recommendation-title="${escapeAttr(recommendation.title)}"
-                    href="${recommendation.action === "Edit concepts" ? "#/concepts" : "#/strategy"}"
-                  >
-                    ${escapeHtml(recommendation.action)}
-                  </a>
-                  <button
-                    class="button secondary compact recommendation-decision"
-                    type="button"
-                    data-decision="accepted"
-                    data-recommendation-key="${escapeAttr(recommendation.key)}"
-                    data-recommendation-title="${escapeAttr(recommendation.title)}"
-                  >Applied</button>
-                  <button
-                    class="button secondary compact recommendation-decision"
-                    type="button"
-                    data-decision="rejected"
-                    data-recommendation-key="${escapeAttr(recommendation.key)}"
-                    data-recommendation-title="${escapeAttr(recommendation.title)}"
-                  >Rejected</button>
-                </div>
+                <a class="button secondary compact" href="${recommendation.action === "Edit concepts" ? "#/concepts" : "#/strategy"}">
+                  ${escapeHtml(recommendation.action)}
+                </a>
               </li>
             `,
           )
@@ -2162,121 +1971,6 @@ function saveTestingFeedback(feedback) {
   localStorage.setItem(feedbackStorageKey, JSON.stringify(feedback));
 }
 
-function getAnalyticsEvents() {
-  try {
-    return JSON.parse(localStorage.getItem(analyticsStorageKey)) || [];
-  } catch {
-    return [];
-  }
-}
-
-function saveAnalyticsEvents(events) {
-  localStorage.setItem(analyticsStorageKey, JSON.stringify(events.slice(-500)));
-}
-
-function trackAnalyticsEvent(type, detail = {}) {
-  const event = {
-    id: `event-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-    type,
-    createdAt: new Date().toISOString(),
-    ...detail,
-  };
-
-  saveAnalyticsEvents([...getAnalyticsEvents(), event]);
-}
-
-function trackProjectCreated(project) {
-  const strategy = buildBooleanStrategy(project.concepts, project.database);
-
-  trackAnalyticsEvent("project_created", {
-    projectId: project.id,
-    database: project.database,
-    reviewType: project.reviewType,
-    extractionSource: project.extraction?.source || "local",
-    extractionModel: project.extraction?.model || "",
-    qualityScore: strategy.quality.score,
-    termCount: strategy.metrics.termCount,
-    groupCount: strategy.metrics.groupCount,
-  });
-}
-
-function trackExportEvent(project, database, action) {
-  trackAnalyticsEvent("export_used", {
-    projectId: project.id,
-    database,
-    action,
-    qualityScore: buildBooleanStrategy(project.concepts, project.database).quality.score,
-  });
-}
-
-function bindRecommendationAnalytics(project) {
-  document.querySelectorAll(".recommendation-link").forEach((link) => {
-    link.addEventListener("click", () => {
-      trackAnalyticsEvent("recommendation_opened", {
-        projectId: project.id,
-        database: project.database,
-        recommendationKey: link.dataset.recommendationKey,
-        recommendationTitle: link.dataset.recommendationTitle,
-        qualityScore: buildBooleanStrategy(project.concepts, project.database).quality.score,
-      });
-    });
-  });
-
-  document.querySelectorAll(".recommendation-decision").forEach((button) => {
-    button.addEventListener("click", () => {
-      trackAnalyticsEvent("recommendation_decision", {
-        projectId: project.id,
-        database: project.database,
-        decision: button.dataset.decision,
-        recommendationKey: button.dataset.recommendationKey,
-        recommendationTitle: button.dataset.recommendationTitle,
-        qualityScore: buildBooleanStrategy(project.concepts, project.database).quality.score,
-      });
-      button.textContent = button.dataset.decision === "accepted" ? "Applied saved" : "Rejected saved";
-    });
-  });
-}
-
-function buildAnalyticsSummary(events) {
-  const projectEvents = events.filter((event) => event.type === "project_created");
-  const qualityScores = projectEvents.map((event) => Number(event.qualityScore)).filter(Number.isFinite);
-  const recommendationEvents = events.filter((event) => event.type === "recommendation_decision");
-  const exportEvents = events.filter((event) => event.type === "export_used");
-  const editEvents = events.filter((event) => event.type === "concept_edit");
-
-  return {
-    projectCount: projectEvents.length,
-    averageQualityScore: qualityScores.length
-      ? Math.round(qualityScores.reduce((total, score) => total + score, 0) / qualityScores.length)
-      : null,
-    editCount: editEvents.length,
-    exportCount: exportEvents.length,
-    acceptedRecommendations: recommendationEvents.filter((event) => event.decision === "accepted").length,
-    rejectedRecommendations: recommendationEvents.filter((event) => event.decision === "rejected").length,
-    projectsByDatabase: countBy(projectEvents, (event) => event.database || "Unknown"),
-    commonEdits: countBy(editEvents, (event) => `${event.action} ${event.conceptTitle || "concept"}`),
-    exportUsage: countBy(exportEvents, (event) => `${event.database} ${event.action}`),
-    recommendationDecisions: countBy(
-      recommendationEvents,
-      (event) => `${event.decision === "accepted" ? "Applied" : "Rejected"}: ${event.recommendationTitle || "Suggestion"}`,
-    ),
-  };
-}
-
-function countBy(items, getLabel) {
-  const counts = new Map();
-
-  items.forEach((item) => {
-    const label = getLabel(item);
-    counts.set(label, (counts.get(label) || 0) + 1);
-  });
-
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 8)
-    .map(([label, value]) => ({ label, value }));
-}
-
 function renderOptions(options, selected) {
   return options
     .map((option) => `<option ${option === selected ? "selected" : ""}>${escapeHtml(option)}</option>`)
@@ -2495,66 +2189,6 @@ function formatTestingFeedbackMarkdown(feedback) {
       "",
     ]),
   ].join("\n");
-}
-
-function formatAnalyticsExport(events) {
-  return JSON.stringify(
-    {
-      exportedAt: new Date().toISOString(),
-      product: "Research Copilot",
-      scope: "Local browser MVP analytics",
-      summary: buildAnalyticsSummary(events),
-      events,
-    },
-    null,
-    2,
-  );
-}
-
-function formatEventType(type) {
-  const labels = {
-    project_created: "Project created",
-    concept_edit: "Concept edited",
-    strategy_regenerated: "Strategy regenerated",
-    export_used: "Export used",
-    recommendation_opened: "Recommendation opened",
-    recommendation_decision: "Recommendation decision",
-    feedback_saved: "Feedback saved",
-  };
-
-  return labels[type] || type;
-}
-
-function formatEventDetail(event) {
-  if (event.type === "project_created") {
-    return `${event.database || "Unknown database"} project, score ${event.qualityScore ?? "n/a"}/100`;
-  }
-
-  if (event.type === "concept_edit") {
-    return `${event.action} "${event.term}" in ${event.conceptTitle}`;
-  }
-
-  if (event.type === "strategy_regenerated") {
-    return `${event.database} strategy regenerated, score ${event.qualityScore ?? "n/a"}/100`;
-  }
-
-  if (event.type === "export_used") {
-    return `${event.action} ${event.database}`;
-  }
-
-  if (event.type === "recommendation_decision") {
-    return `${event.decision} "${event.recommendationTitle}"`;
-  }
-
-  if (event.type === "recommendation_opened") {
-    return `Opened "${event.recommendationTitle}"`;
-  }
-
-  if (event.type === "feedback_saved") {
-    return `${event.role} feedback, ${event.completionTime}`;
-  }
-
-  return "Tracked activity";
 }
 
 function downloadTextFile(filename, content) {

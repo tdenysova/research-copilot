@@ -289,16 +289,13 @@ User testing preparation is now built into the app:
 
 ## Week 4 Day 6 Scope
 
-Lightweight MVP analytics are now available in the app:
+Independent feedback collection replaced browser-local analytics:
 
-- A new `Analytics` tab summarizes testing activity stored in the browser.
-- Project creation events track database, review type, extraction source, quality score, groups, and terms.
-- Concept edits track added and removed terms by concept group.
-- Strategy regeneration tracks the updated quality score and query size.
-- Recommendation actions track opened, applied, and rejected suggestions.
-- Export usage tracks copy and download actions for reports, PubMed, Scopus, and PsycINFO.
-- Analytics can be downloaded as JSON for review after each testing round.
-- The analytics page is intentionally hidden from the main navigation and can be opened directly at `#/analytics`.
+- The old browser-local analytics page was removed because tester activity happens on each tester's device.
+- User feedback is now the primary testing signal for the MVP.
+- Testers submit feedback from the public `#/testing` page.
+- The hidden `#/feedback-review` page lets the owner read, copy, and download submitted responses.
+- Server-side feedback endpoints support independent testing without live moderation.
 
 ## Next Step
 

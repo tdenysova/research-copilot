@@ -861,13 +861,6 @@ select:focus {
   line-height: 1.45;
 }
 
-.recommendation-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
 .project-summary span {
   min-height: 32px;
   display: inline-flex;
@@ -1335,89 +1328,6 @@ select:focus {
   line-height: 1.45;
 }
 
-.analytics-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 24px;
-}
-
-.metric-card {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  padding: 18px;
-}
-
-.metric-card span {
-  display: block;
-  color: var(--muted);
-  font-size: 0.86rem;
-  font-weight: 750;
-}
-
-.metric-card strong {
-  display: block;
-  margin-top: 8px;
-  color: var(--ink);
-  font-size: clamp(1.7rem, 4vw, 2.6rem);
-  line-height: 1;
-}
-
-.analytics-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 24px;
-  align-items: start;
-}
-
-.analytics-main {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.analytics-panel {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  padding: 20px;
-}
-
-.analytics-panel ul {
-  display: grid;
-  gap: 10px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.analytics-panel li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 10px;
-}
-
-.analytics-panel li:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-.analytics-panel span {
-  color: var(--muted);
-  line-height: 1.35;
-}
-
-.analytics-panel strong {
-  color: var(--ink);
-  font-size: 1.05rem;
-}
-
 .empty-state {
   display: grid;
   align-content: center;
@@ -1458,7 +1368,6 @@ select:focus {
   .hero,
   .strategy-layout,
   .testing-layout,
-  .analytics-layout,
   .quality-summary,
   .concept-quality-snapshot,
   .field-grid {
@@ -1485,10 +1394,6 @@ select:focus {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .analytics-grid,
-  .analytics-main {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 560px) {
@@ -1530,10 +1435,9 @@ select:focus {
     align-items: start;
   }
 
-  .recommendation-actions {
+  .recommendations li .button {
     grid-column: 2;
     justify-self: start;
-    justify-content: flex-start;
   }
 
   .page {
