@@ -285,9 +285,21 @@ User testing preparation is now built into the app:
 - Saved feedback stays in the browser and can be copied or downloaded as JSON.
 - `user-testing-plan.md` provides a standalone testing plan for interviews or shared notes.
 
+## Week 4 Day 6 Scope
+
+Lightweight MVP analytics are now available in the app:
+
+- A new `Analytics` tab summarizes testing activity stored in the browser.
+- Project creation events track database, review type, extraction source, quality score, groups, and terms.
+- Concept edits track added and removed terms by concept group.
+- Strategy regeneration tracks the updated quality score and query size.
+- Recommendation actions track opened, applied, and rejected suggestions.
+- Export usage tracks copy and download actions for reports, PubMed, Scopus, and PsycINFO.
+- Analytics can be downloaded as JSON for review after each testing round.
+
 ## Next Step
 
-Week 4 Day 6 should add lightweight analytics for generated projects, quality scores, edits, recommendations, and export usage.
+Week 4 Day 7 should complete final polish, test the deployed workflow, and prepare the user-testing handoff.
 
 ## Public Test Deployment
 
