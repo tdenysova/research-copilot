@@ -1,7 +1,7 @@
 import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { extname, normalize, resolve } from "node:path";
+import { dirname, extname, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { extractConceptsWithOpenAI } from "./openai-client.mjs";
 import { createProject } from "./research-engine.mjs";
@@ -10,6 +10,8 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 const port = Number.parseInt(process.env.PORT || "8000", 10);
 const host = process.env.HOST || "0.0.0.0";
 const projects = new Map();
+const feedbackResponses = [];
+const feedbackStorePath = process.env.FEEDBACK_STORE_PATH || resolve(root, ".data", "feedback.json");
 
 const contentTypes = {
   ".css": "text/css; charset=utf-8",
@@ -31,6 +33,14 @@ const server = createServer(async (request, response) => {
       return handleCreateProject(request, response);
     }
 
+    if (url.pathname === "/feedback" && request.method === "POST") {
+      return handleCreateFeedback(request, response);
+    }
+
+    if (url.pathname === "/feedback" && request.method === "GET") {
+      return handleGetFeedback(response);
+    }
+
     const projectMatch = url.pathname.match(/^\/projects\/([^/]+)$/);
     if (projectMatch && request.method === "GET") {
       return handleGetProject(projectMatch[1], response);
@@ -45,6 +55,8 @@ const server = createServer(async (request, response) => {
     sendJson(response, 500, { error: "Internal server error", detail: error.message });
   }
 });
+
+await loadFeedbackStore();
 
 server.listen(port, host, () => {
   console.log(`Research Copilot running at http://localhost:${port}`);
@@ -72,6 +84,46 @@ async function handleCreateProject(request, response) {
 
   projects.set(project.id, project);
   sendJson(response, 201, project);
+}
+
+async function handleCreateFeedback(request, response) {
+  const body = await readJson(request, response);
+
+  if (!body) {
+    return sendJson(response, 400, { error: "Request body must be valid JSON." });
+  }
+
+  const validationError = validateFeedbackRequest(body);
+
+  if (validationError) {
+    return sendJson(response, 400, { error: validationError });
+  }
+
+  const feedback = {
+    id: `feedback-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    createdAt: new Date().toISOString(),
+    role: normalizeFeedbackText(body.role),
+    database: normalizeFeedbackText(body.database),
+    completionTime: normalizeFeedbackText(body.completionTime),
+    workflowClarity: normalizeFeedbackText(body.workflowClarity),
+    strategyConfidence: normalizeFeedbackText(body.strategyConfidence),
+    qualityUsefulness: normalizeFeedbackText(body.qualityUsefulness),
+    topic: normalizeFeedbackText(body.topic),
+    observations: normalizeFeedbackText(body.observations),
+    missing: normalizeFeedbackText(body.missing),
+    verdict: normalizeFeedbackText(body.verdict),
+  };
+
+  feedbackResponses.push(feedback);
+  await saveFeedbackStore();
+  sendJson(response, 201, feedback);
+}
+
+function handleGetFeedback(response) {
+  sendJson(response, 200, {
+    count: feedbackResponses.length,
+    feedback: feedbackResponses,
+  });
 }
 
 async function createProjectWithExtraction(projectInput) {
@@ -190,6 +242,44 @@ function validateProjectRequest(body) {
   }
 
   return null;
+}
+
+function validateFeedbackRequest(body) {
+  if (!body || typeof body !== "object") {
+    return "Request body must be a JSON object.";
+  }
+
+  const requiredFields = ["role", "database", "completionTime", "workflowClarity", "strategyConfidence", "qualityUsefulness"];
+
+  for (const field of requiredFields) {
+    if (typeof body[field] !== "string" || !body[field].trim()) {
+      return `${field} is required.`;
+    }
+  }
+
+  return null;
+}
+
+function normalizeFeedbackText(value) {
+  return typeof value === "string" ? value.trim().slice(0, 4000) : "";
+}
+
+async function loadFeedbackStore() {
+  try {
+    const rawFeedback = await readFile(feedbackStorePath, "utf8");
+    const savedFeedback = JSON.parse(rawFeedback);
+
+    if (Array.isArray(savedFeedback)) {
+      feedbackResponses.push(...savedFeedback);
+    }
+  } catch {
+    // Empty feedback storage is fine for a new deployment or local run.
+  }
+}
+
+async function saveFeedbackStore() {
+  await mkdir(dirname(feedbackStorePath), { recursive: true });
+  await writeFile(feedbackStorePath, JSON.stringify(feedbackResponses, null, 2));
 }
 
 async function readJson(request) {

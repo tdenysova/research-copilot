@@ -109,10 +109,51 @@ GET /projects/:id
 
 Returns the same project shape as `POST /projects`.
 
+## Submit User Testing Feedback
+
+```http
+POST /feedback
+Content-Type: application/json
+```
+
+```json
+{
+  "role": "Researcher",
+  "database": "PubMed",
+  "completionTime": "Under 5 minutes",
+  "workflowClarity": "5 - Very clear",
+  "strategyConfidence": "4 - Confident",
+  "qualityUsefulness": "4 - Useful",
+  "topic": "Mindfulness programs for burnout among nurses",
+  "observations": "The concept editing was clear.",
+  "missing": "Would like CINAHL export.",
+  "verdict": "Would use it for first-pass strategy drafting."
+}
+```
+
+Returns the saved feedback response with server-generated `id` and `createdAt`.
+
+## Get User Testing Feedback
+
+```http
+GET /feedback
+```
+
+Returns all feedback responses currently stored in server memory:
+
+```json
+{
+  "count": 1,
+  "feedback": []
+}
+```
+
 ## Implementation Notes
 
 - The backend currently uses in-memory storage.
 - The frontend stores the current project in `localStorage` for refresh persistence.
+- User testing feedback is stored in server memory and mirrored to local JSON storage for MVP testing.
+- Feedback can be downloaded from the hidden `#/feedback-review` page; use a real database before relying on it for long-term storage.
 - OpenAI concept extraction now runs when `OPENAI_API_KEY` is set.
 - The keyword extractor remains the fallback for local development and failed model calls.
 - Strategy generation is database-aware for PubMed, Scopus, PsycINFO, and generic databases.

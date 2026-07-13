@@ -20,7 +20,7 @@ Ask each tester to create no more than 3 new AI-generated projects. After that, 
 4. Regenerate the search strategy.
 5. Review the Search Quality Score, validation checklist, and recommendations.
 6. Export or copy the final strategy for PubMed, Scopus, or PsycINFO.
-7. Share what was clear, confusing, missing, or not trustworthy.
+7. Return to the User Testing page and submit the feedback form.
 
 ## Questions
 
@@ -40,3 +40,4 @@ Ask each tester to create no more than 3 new AI-generated projects. After that, 
 - Tester can explain the quality score and at least one recommendation.
 - Tester successfully copies or downloads a database-specific query.
 - Tester identifies any accuracy, trust, or missing-feature concerns.
+- Tester submits feedback through the app without needing a live moderator.

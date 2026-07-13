@@ -278,11 +278,13 @@ Downloads and export controls are now ready for collaboration:
 
 User testing preparation is now built into the app:
 
-- A new `User Testing` tab provides a moderator script for 5-minute researcher sessions.
-- Tester tasks cover creating, refining, assessing, improving, and exporting a strategy.
+- A new `User Testing` tab provides a self-guided 5-minute researcher test.
+- Tester tasks cover creating, refining, assessing, improving, and exporting a strategy without live moderation.
 - The script asks each tester to create no more than 3 new AI-generated projects to control API usage.
 - A feedback form captures role, database, completion time, clarity, confidence, quality-score usefulness, observations, missing features, and final verdict.
-- Saved feedback stays in the browser and can be copied or downloaded as JSON.
+- Submitted feedback is saved to the server so testers can use their own devices.
+- A hidden owner page at `#/feedback-review` loads submitted feedback and can copy or download it as JSON.
+- Feedback is also written to server-side JSON storage for the testing round; download it after sessions because the free Render filesystem is not a long-term database.
 - `user-testing-plan.md` provides a standalone testing plan for interviews or shared notes.
 
 ## Week 4 Day 6 Scope
